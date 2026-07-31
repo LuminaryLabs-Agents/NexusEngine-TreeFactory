@@ -1,107 +1,92 @@
 # NexusEngine TreeFactory
 
-A public, self-contained browser lab for designing, generating, inspecting, and exporting deterministic game-ready procedural trees with NexusEngine.
+A browser-based laboratory for editing, generating, inspecting, and exporting deterministic procedural trees. TreeFactory owns species presets, editable serializable drafts, build/export ledgers, and capture-plan diagnostics; NexusEngine kits provide the shared object, procedural-object, and tree-generation contracts.
+
+![NexusEngine TreeFactory cover](docs/assets/brand/social-card.png)
 
 ## Live lab
 
-After GitHub Pages is enabled by the included workflow, the expected URL is:
+[Open NexusEngine TreeFactory](https://luminarylabs-agents.github.io/NexusEngine-TreeFactory/)
 
-```txt
-https://luminarylabs-agents.github.io/NexusEngine-TreeFactory/
+## Capabilities
+
+- Choose from ten built-in species presets: Oak, Pine, Birch, Willow, Baobab, Redwood, Acacia, Cypress, Maple, and Deadwood.
+- Edit tree shape, growth, material, and impostor-capture settings.
+- Generate a tree from the selected preset and seed, with optional live rebuilds.
+- Inspect LOD0, LOD1, LOD2, impostor, or automatic LOD selection; optionally show bounds or rotate the tree.
+- Preview the generated capture atlas, capture angles, build statistics, and object-contract data.
+- Import editable presets and export:
+  - TreeFactory preset JSON (`*.tree-factory-preset.json`)
+  - Nexus object package JSON (`*.nexus-object.json`)
+  - LOD0 GLB (`*-lod0.glb`)
+  - Impostor atlas PNG (`*-impostor.png`)
+
+## Local use
+
+Requires Node.js 20 or later.
+
+```bash
+npm test
+npm run check
+npm run serve
 ```
 
-## What it does
-
-- Generates deterministic trees from species presets and editable morphology.
-- Uses the NexusEngine core object contract.
-- Uses the official procedural-object material, LOD, and capture-profile services.
-- Uses the procedural-tree ProtoKits for branch, leaf, PBR, LOD, snapshot, and Three.js adapter behavior.
-- Supports Oak, Pine, Birch, Willow, Baobab, Redwood, Acacia, Cypress, Maple, and Deadwood presets.
-- Shows LOD0, LOD1, LOD2, impostor, and automatic LOD modes.
-- Shows the generated impostor atlas and capture-angle plan.
-- Exports the universal object package, editable TreeFactory preset, GLB, and impostor atlas PNG.
-- Keeps all app/domain/UI/export code inside this repository.
-- Pins NexusEngine dependencies to immutable Git commits.
-
-## Runtime pins
-
-```txt
-NexusEngine
-c5548de504072bf09eb68986b98aca0292903803
-
-NexusEngine-Kits
-9673594de5669b4691737b91a9d56fa282e74370
-
-NexusEngine-ProtoKits
-956fe5431d573079a5f3a46597f89055676f3eab
-```
-
-The browser gateway uses only the pinned jsDelivr and Fastly jsDelivr endpoints. If its recursive module-graph probe finds a deterministic 404, it stops rather than retrying equivalent mirrors or falling through to `main`.
+`npm run serve` serves the repository root on port `4173` by default. The build copies the static application into `dist/`; `npm run check` performs syntax checks, runs the tests, and verifies that build output is present.
 
 ## Architecture
 
 ```txt
-TreeFactory application domain
-├── species preset registry
+TreeFactory domain
+├── species presets
 ├── editable draft state
-├── deterministic build ledger
-├── export ledger
-└── capture-plan diagnostics
+├── deterministic build requests
+├── generation and export ledgers
+└── renderer-neutral capture plans
 
-Tree object-contract compatibility adapter
-├── wraps the installed procedural-tree API
-├── preserves valid nexus-object-descriptor/1 data
-├── repairs missing or invalid descriptors through createTreeObjectDescriptor
-├── validates through NexusEngine Core Object
-└── keeps a bounded descriptor cache off the frame loop
+NexusEngine and imported kits
+├── core object registry and lifecycle
+├── procedural-object material, LOD, and capture-profile descriptors
+└── procedural tree generation, PBR fields, LOD, snapshots, and Three.js rendering
 
-NexusEngine
-├── realtime runtime
-├── core-object-kit
-└── domain service installation
-
-NexusEngine-Kits
-├── seed-kit
-└── procedural-objects domain
-    ├── procedural-object-body-kit
-    ├── procedural-object-material-kit
-    ├── procedural-object-lod-kit
-    └── procedural-object-capture-profile-kit
-
-NexusEngine-ProtoKits
-└── procedural-tree-kits
-    ├── procedural-tree-domain-kit
-    ├── procedural-tree-pbr-field-kit
-    ├── tree-lod-domain-kit
-    ├── tree-asset-snapshot-kit
-    └── three-tree-render-adapter-kit
+Browser adapter
+├── Three.js viewport and GPU assets
+└── JSON, GLB, and PNG downloads
 ```
 
-The compatibility adapter exists because the pinned procedural-tree kit’s installed legacy API can omit the newer `objectDescriptor` decoration even though the module exports the official converter. TreeFactory does not recreate the object contract. It invokes the official converter and validates the result through NexusEngine before the existing Core Object registry receives it.
+The application keeps tree meaning and serializable application state outside the Three.js adapter. A compatibility adapter preserves a valid `nexus-object-descriptor/1` on generated tree descriptors or recreates and validates a missing or invalid descriptor through the imported tree converter and NexusEngine validation.
 
-## Local use
+## Runtime pins
 
-```bash
-npm test
-npm run build
-npm run serve
-```
-
-Open `http://localhost:4173`.
-
-## Export formats
+The browser loads immutable NexusEngine revisions:
 
 ```txt
-*.tree-factory-preset.json
-*.nexus-object.json
-*.glb
-*-impostor.png
+NexusEngine             c5548de504072bf09eb68986b98aca0292903803
+NexusEngine-Kits        9673594de5669b4691737b91a9d56fa282e74370
+NexusEngine-ProtoKits   956fe5431d573079a5f3a46597f89055676f3eab
 ```
 
-## Current capture boundary
+## Capture boundary
 
-The lab already uses one canonical object pivot and ground anchor for runtime selection. The capture-plan domain records all view angles and atlas cells. The current GPU atlas is still baked by the tree-specific Three.js adapter. A future generic `three-object-capture-adapter-kit` can replace that implementation without changing TreeFactory presets or object descriptors.
+TreeFactory creates a renderer-neutral capture plan with a canonical pivot, ground anchor, capture views, atlas cells, and framing intent. The current imported tree-specific Three.js adapter bakes the GPU atlas. Repository documentation identifies a generic capture adapter as planned; it is not implemented here.
+
+## Repository guide
+
+- `src/domain/species-presets.js` - built-in species and draft-to-tree-preset conversion
+- `src/domain/tree-factory-state.js` - serializable state, build requests, and ledgers
+- `src/domain/tree-factory-domain-kit.js` - TreeFactory domain-service kit
+- `src/domain/capture-plan.js` - capture-plan creation and validation
+- `src/domain/tree-object-contract-adapter.js` - object-descriptor compatibility adapter
+- `src/app.js` - browser composition, viewport, controls, and exports
+- `docs/ADDING_SPECIES.md` - species extension guidance
+- `docs/ARCHITECTURE.md` - domain and data-flow detail
+- `docs/EXPORTS.md` - exported-package contents
+- `docs/operations.md` - local operation and deployment behavior
+- `docs/validation.md` - automated and browser validation
+
+## Delivery
+
+The included GitHub Pages workflow validates the project, builds `dist/`, and deploys on pushes to `main` or through manual dispatch. Runtime imports use commit-pinned NexusEngine sources; the import helper stops retries when it detects a deterministic module-graph 404.
 
 ## License
 
-MIT
+[MIT](LICENSE)
